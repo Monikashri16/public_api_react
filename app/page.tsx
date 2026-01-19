@@ -1,65 +1,92 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useState,useMemo } from "react";
+import useSWR from "swr";
+
+interface Character {
+  id: number;
+  name: string;
+  image: string;
+  ki: string;
+  maxKi: string;
+  race: string;
+  affiliation: string;
+}
+
+interface CharacterResponse {
+  items: Character[];
+}
+
+const fetcher = (url: string) => fetch(url).then(res => res.json());
+
+export default function Page() {
+  const [search, setSearch] = useState("");
+  const { data, error, isLoading } = useSWR<CharacterResponse>("https://dragonball-api.com/api/characters?limit=30",fetcher);
+  const filteredCharacters = useMemo(() => {
+  if (!data?.items) return [];
+  return data.items.filter(char =>
+    char.name.toLowerCase().includes(search.toLowerCase())
+  );
+}, [search, data]);
+
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center min-h-screen text-white">
+        Loading
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="flex justify-center items-center min-h-screen text-red-500">
+        Failed to load characters
+      </div>
+    );
+  }
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <main className="min-h-screen bg-black p-6">
+      <h1 className="text-3xl text-white font-bold text-center mb-6">
+        Dragon Ball Characters
+      </h1>
+
+      <div className="flex justify-center mb-6">
+        <input
+          type="text"
+          placeholder="Search characters..."
+          className="p-2 rounded-md w-64 text-white"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </div>
+
+      {filteredCharacters?.length === 0 && search && (<p className="text-white text-center">No characters found</p>)}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        {filteredCharacters?.map((char) => (<CharacterCard key={char.id} char={char} />))}
+      </div>
+    </main>
+  );
+}
+
+function CharacterCard({ char }: { char: Character }) {
+  return (
+    <div className="bg-white rounded-xl shadow-md hover:shadow-xl transition p-4">
+      <img
+        src={char.image}
+        alt={char.name}
+        className="h-48 w-full object-contain mb-4 transition-transform duration-3000 hover:scale-200"
+      />
+
+      <h2 className="text-lg font-semibold text-center">{char.name}</h2>
+
+      <p className="text-sm text-gray-600 text-center">Ki: {char.ki}</p>
+      <p className="text-sm text-gray-600 text-center">Total Ki: {char.maxKi}</p>
+      <p className="text-sm text-gray-600 text-center">
+        Affiliation: {char.affiliation}
+      </p>
     </div>
   );
 }
